@@ -13,4 +13,30 @@ public class Account {
         this.id = id;
         this.balance = initBalance;
     }
+
+    public int getId() {
+        return id;
+    }
+
+    public ReentrantLock getLock() { 
+        return lock;
+    }
+
+    // unsafe - вызывать когда замок уже взят снаружи
+    public long getBalanceUnsafe() { // читает баланс без блока 
+        return balance;
+    }
+
+    public void setBalanceUnsafe(long newBalance) { // записывает баланс без блока
+        this.balance = newBalance;
+    }
+
+    public long getBalance() { // безопасное чтение
+        lock.lock();
+        try {
+            return balance;} 
+        finally {
+            lock.unlock();}
+    }
+
 }
