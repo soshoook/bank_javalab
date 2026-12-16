@@ -1,4 +1,5 @@
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -69,24 +70,66 @@ public class Bank {
         }
     }
     
-    public boolean transfer(int fromId, int toId, long amount){
+public boolean transfer(int fromId, int toId, long amount) {
+        if (amount <= 0) {
+            log("TRANSFER", fromId, toId, amount, false, "сумма должна быть > 0");
+            return false;
+        }
+        if (fromId == toId) {
+            log("TRANSFER", fromId, toId, amount, false, "перевод на тот же счёт");
+            return false;
+        }
+        Account from = get(fromId);
+        Account to = get(toId);
 
+        Account first = fromId < toId ? from : to;
+        Account second = fromId < toId ? to : from;
+
+        first.getLock().lock();
+        try {
+            second.getLock().lock();
+            try {
+                if (from.getBalanceUnsafe() < amount) {
+                    log("TRANSFER", fromId, toId, amount, false, "недостаточно средств");
+                    return false;
+                }
+                from.setBalanceUnsafe(from.getBalanceUnsafe() - amount);
+                to.setBalanceUnsafe(to.getBalanceUnsafe() + amount);
+                log("TRANSFER", fromId, toId, amount, true, "");
+                return true;} 
+            finally {
+                second.getLock().unlock();}} 
+        finally {
+            first.getLock().unlock();}
     }
 
-    public long totalBalance(){
-
+    public long totalBalance() { // общая сумма на всех счетах
+        List<Account> list = new ArrayList<>(accounts.values());
+        list.sort((a, b) -> Integer.compare(a.getId(), b.getId()));
+        for (Account a : list) a.getLock().lock();
+        try {
+            long sum = 0;
+            for (Account a : list) sum += a.getBalanceUnsafe();
+            return sum;} 
+        finally {
+            for (Account a : list) a.getLock().unlock();}
     }
 
     public boolean hasNegBalance(){
-
+        for (Account a : accounts.values()) {
+            if (a.getBalance() < 0) return true;
+        }
+        return false;
     }
 
-    public List<Account> getAccount(){
-
+    public List<Account> getAccounts(){
+        List<Account> list = new ArrayList<>(accounts.values());
+        list.sort((a, b) -> Integer.compare(a.getId(), b.getId()));
+        return list;
     }
 
     public List<Transaction> getJournal(){
-
+        return new ArrayList<>(journal);
     }
 
 }
