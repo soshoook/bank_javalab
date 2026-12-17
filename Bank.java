@@ -12,8 +12,8 @@ public class Bank {
     private final ConcurrentLinkedQueue <Transaction> journal = new ConcurrentLinkedQueue<>();
     private final AtomicLong txCounter = new AtomicLong(); // счетчик
     private final AtomicInteger accountCounter = new AtomicInteger(); // счетчик
-    private final AtomicLong successCount = new AtomicLong();
-    private final AtomicLong failCount = new AtomicLong();
+    public final AtomicLong successCount = new AtomicLong();
+    public final AtomicLong failCount = new AtomicLong();
 
     public int createAccount(long initBalance){ // создание счета с начальным балансом, возращает id счета
         int id = accountCounter.incrementAndGet();
